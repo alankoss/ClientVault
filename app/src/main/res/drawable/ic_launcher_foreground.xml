@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield outline -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,24L30,34v18c0,15.5 10.2,29.9 24,34 13.8,-4.1 24,-18.5 24,-34V34L54,24z" />
+    <!-- Inner keyhole / server cut -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M54,42a7,7 0 1,0 0.01,0zM50,53h8l2,14h-12z" />
+</vector>
