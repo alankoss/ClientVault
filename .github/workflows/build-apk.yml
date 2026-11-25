@@ -35,8 +35,8 @@ jobs:
             git push || echo "Skipping push back, continuing APK build..."
           fi
           if [ ! -f "settings.gradle.kts" ]; then
-            echo "Archive not uploaded yet — waiting for ZIP file."
-            exit 0
+            echo "::error::ZIP archive was not found in repository. Please upload ClientVault ZIP."
+            exit 1
           fi
 
       - name: Set up JDK 17
@@ -45,11 +45,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Preinstalled Android SDK & Licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          sudo mkdir -p "$SDK_DIR"
+          sudo chown -R "$USER:$USER" "$SDK_DIR"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK_DIR" > local.properties
 
-      - name: Accept Android SDK Licenses
-        run: yes | sdkmanager --licenses || true
+          SDKMANAGER=$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          if [ -z "$SDKMANAGER" ]; then
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          mkdir -p "$SDK_DIR/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$SDK_DIR/licenses/android-sdk-preview-license"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -66,7 +83,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.1.${{ github.run_number }}"
+          TAG="v1.1.${{ github.run_number }}-${{ github.run_attempt }}"
           gh release create "$TAG" ClientVault-v1.1.apk \
             --title "ClientVault v1.1 (Build #${{ github.run_number }})" \
             --notes "Нажмите на **ClientVault-v1.1.apk** ниже в разделе Assets, чтобы скачать готовый файл и установить его на смартфон."
+
+      - name: Upload Backup Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClientVault-APK
+          path: ClientVault-v1.1.apk
+          if-no-files-found: error
