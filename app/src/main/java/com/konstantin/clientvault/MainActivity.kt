@@ -14,8 +14,10 @@ import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -27,11 +29,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +48,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dns
@@ -82,6 +87,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,9 +99,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.konstantin.clientvault.data.VaultRepository
@@ -104,6 +109,7 @@ import com.konstantin.clientvault.ui.AppStrings
 import com.konstantin.clientvault.ui.ClientVaultTheme
 import com.konstantin.clientvault.ui.EnStrings
 import com.konstantin.clientvault.ui.RuStrings
+import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -128,6 +134,7 @@ class MainActivity : FragmentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE
         )
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         repository = VaultRepository(this)
 
@@ -291,7 +298,12 @@ private fun LockScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(24.dp)
+    ) {
         TextButton(
             onClick = onToggleLang,
             modifier = Modifier.align(Alignment.TopEnd)
@@ -394,9 +406,9 @@ private fun VaultMainScreen(
     }
     var searchQuery by remember { mutableStateOf("") }
     var editingRecord by remember { mutableStateOf<CompanyRecord?>(null) }
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showEditScreen by remember { mutableStateOf(false) }
     var recordToDelete by remember { mutableStateOf<CompanyRecord?>(null) }
-    var showBackupDialog by remember { mutableStateOf(false) }
+    var showBackupScreen by remember { mutableStateOf(false) }
     var lastBackupTs by remember { mutableStateOf(repository.getLastBackupTimestamp()) }
 
     var pendingExportPassword by remember { mutableStateOf("") }
@@ -414,7 +426,7 @@ private fun VaultMainScreen(
                 }
                 repository.recordBackupTimestamp()
                 lastBackupTs = repository.getLastBackupTimestamp()
-                showBackupDialog = false
+                showBackupScreen = false
                 Toast.makeText(context, strings.backupSavedSuccess, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(context, "Backup error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -438,7 +450,7 @@ private fun VaultMainScreen(
                     mergeWithExisting = pendingImportMerge,
                     existingRecords = records
                 )
-                showBackupDialog = false
+                showBackupScreen = false
                 Toast.makeText(context, strings.backupRestoredSuccess, Toast.LENGTH_LONG).show()
             } catch (_: Exception) {
                 Toast.makeText(context, strings.backupErrorWrongPassword, Toast.LENGTH_LONG).show()
@@ -448,11 +460,54 @@ private fun VaultMainScreen(
         }
     }
 
+    // Полноэкранная форма добавления / редактирования компании с учётом системных кнопок телефона
+    if (showEditScreen) {
+        CompanyEditScreen(
+            initial = editingRecord,
+            strings = strings,
+            onDismiss = { showEditScreen = false },
+            onSave = { saved ->
+                val updated = if (editingRecord == null) {
+                    records + saved
+                } else {
+                    records.map { if (it.id == saved.id) saved else it }
+                }.sortedBy { it.companyName.lowercase() }
+                repository.saveRecords(updated)
+                records = updated
+                showEditScreen = false
+            }
+        )
+        return
+    }
+
+    // Полноэкранный раздел зашифрованного бэкапа и восстановления
+    if (showBackupScreen) {
+        BackupRestoreScreen(
+            strings = strings,
+            lastBackupTimestamp = lastBackupTs,
+            onDismiss = { showBackupScreen = false },
+            onTriggerExport = { password ->
+                pendingExportPassword = password
+                onSetSuppressAutoLock(true)
+                val dateStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Date())
+                createBackupLauncher.launch("ClientVault_Backup_$dateStamp.cvault")
+            },
+            onTriggerImport = { password, mergeMode ->
+                pendingImportPassword = password
+                pendingImportMerge = mergeMode
+                onSetSuppressAutoLock(true)
+                openBackupLauncher.launch(arrayOf("*/*"))
+            }
+        )
+        return
+    }
+
     val filteredRecords = remember(records, searchQuery) {
         records.filter { it.matchesQuery(searchQuery) }
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = {
@@ -473,7 +528,7 @@ private fun VaultMainScreen(
                     TextButton(onClick = onToggleLang) {
                         Text(strings.langCode, fontWeight = FontWeight.Bold)
                     }
-                    IconButton(onClick = { showBackupDialog = true }) {
+                    IconButton(onClick = { showBackupScreen = true }) {
                         Icon(
                             imageVector = Icons.Default.UploadFile,
                             contentDescription = strings.backupTitle
@@ -492,7 +547,7 @@ private fun VaultMainScreen(
             FloatingActionButton(
                 onClick = {
                     editingRecord = null
-                    showEditDialog = true
+                    showEditScreen = true
                 },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -562,7 +617,7 @@ private fun VaultMainScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp)
+                    contentPadding = PaddingValues(bottom = 96.dp)
                 ) {
                     items(filteredRecords, key = { it.id }) { company ->
                         CompanyCard(
@@ -570,7 +625,7 @@ private fun VaultMainScreen(
                             strings = strings,
                             onEdit = {
                                 editingRecord = company
-                                showEditDialog = true
+                                showEditScreen = true
                             },
                             onDelete = { recordToDelete = company },
                             onCopy = onCopyText
@@ -579,24 +634,6 @@ private fun VaultMainScreen(
                 }
             }
         }
-    }
-
-    if (showEditDialog) {
-        CompanyEditDialog(
-            initial = editingRecord,
-            strings = strings,
-            onDismiss = { showEditDialog = false },
-            onSave = { saved ->
-                val updated = if (editingRecord == null) {
-                    records + saved
-                } else {
-                    records.map { if (it.id == saved.id) saved else it }
-                }.sortedBy { it.companyName.lowercase() }
-                repository.saveRecords(updated)
-                records = updated
-                showEditDialog = false
-            }
-        )
     }
 
     if (recordToDelete != null) {
@@ -621,26 +658,6 @@ private fun VaultMainScreen(
                 TextButton(onClick = { recordToDelete = null }) {
                     Text(strings.cancel)
                 }
-            }
-        )
-    }
-
-    if (showBackupDialog) {
-        BackupRestoreDialog(
-            strings = strings,
-            lastBackupTimestamp = lastBackupTs,
-            onDismiss = { showBackupDialog = false },
-            onTriggerExport = { password ->
-                pendingExportPassword = password
-                onSetSuppressAutoLock(true)
-                val dateStamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Date())
-                createBackupLauncher.launch("ClientVault_Backup_$dateStamp.cvault")
-            },
-            onTriggerImport = { password, mergeMode ->
-                pendingImportPassword = password
-                pendingImportMerge = mergeMode
-                onSetSuppressAutoLock(true)
-                openBackupLauncher.launch(arrayOf("*/*"))
             }
         )
     }
@@ -909,13 +926,16 @@ private fun SecretRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CompanyEditDialog(
+private fun CompanyEditScreen(
     initial: CompanyRecord?,
     strings: AppStrings,
     onDismiss: () -> Unit,
     onSave: (CompanyRecord) -> Unit
 ) {
+    BackHandler(onBack = onDismiss)
+
     var companyName by remember { mutableStateOf(initial?.companyName ?: "") }
     var domainNames by remember { mutableStateOf(initial?.domainNames ?: "") }
     var domainControllers by remember { mutableStateOf(initial?.domainControllers ?: "") }
@@ -932,251 +952,285 @@ private fun CompanyEditDialog(
     var showPsk by remember { mutableStateOf(false) }
     var showError by remember { mutableStateOf(false) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .imePadding()
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp)
-            ) {
-                Text(
-                    text = if (initial == null) strings.addCompany else strings.editCompany,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
 
-                Spacer(modifier = Modifier.height(14.dp))
+    fun commitSave() {
+        if (companyName.isBlank()) {
+            showError = true
+            coroutineScope.launch { scrollState.animateScrollTo(0) }
+            return
+        }
+        val record = CompanyRecord(
+            id = initial?.id ?: java.util.UUID.randomUUID().toString(),
+            companyName = companyName.trim(),
+            domainNames = domainNames.trim(),
+            domainControllers = domainControllers.trim(),
+            fortiGateway = fortiGateway.trim(),
+            sslVpn = sslVpn.trim(),
+            vpnSettings = vpnSettings.trim(),
+            preSharedKey = preSharedKey,
+            adminUsername = adminUsername.trim(),
+            adminPassword = adminPassword,
+            notes = notes.trim(),
+            updatedAt = System.currentTimeMillis()
+        )
+        onSave(record)
+    }
 
-                Text(
-                    text = strings.sectionDomain,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = companyName,
-                    onValueChange = {
-                        companyName = it
-                        showError = false
-                    },
-                    label = { Text(strings.fieldCompany) },
-                    isError = showError,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (showError) {
-                    Text(
-                        text = strings.companyRequiredError,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = domainNames,
-                    onValueChange = { domainNames = it },
-                    label = { Text(strings.fieldDomain) },
-                    placeholder = { Text("corp.local, company.co.il") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = domainControllers,
-                    onValueChange = { domainControllers = it },
-                    label = { Text(strings.fieldDc) },
-                    placeholder = { Text("DC01: 192.168.1.10, DC02: 192.168.1.11") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = adminUsername,
-                    onValueChange = { adminUsername = it },
-                    label = { Text(strings.fieldAdminUser) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = adminPassword,
-                    onValueChange = { adminPassword = it },
-                    label = { Text(strings.fieldAdminPassword) },
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = null
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    adminPassword = generateStrongPassword(18)
-                                    showPassword = true
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = strings.generatePassword
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-                Text(
-                    text = strings.sectionVpn,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = fortiGateway,
-                    onValueChange = { fortiGateway = it },
-                    label = { Text(strings.fieldFortiGateway) },
-                    placeholder = { Text("vpn.company.co.il / 192.168.1.254") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = sslVpn,
-                    onValueChange = { sslVpn = it },
-                    label = { Text(strings.fieldSslVpn) },
-                    placeholder = { Text("vpn.company.co.il:10443, Realm: /it, SAML") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = vpnSettings,
-                    onValueChange = { vpnSettings = it },
-                    label = { Text(strings.fieldVpnSettings) },
-                    placeholder = { Text("IPsec IKEv2, AES256-SHA256, DH 14, Split Tunnel") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedTextField(
-                    value = preSharedKey,
-                    onValueChange = { preSharedKey = it },
-                    label = { Text(strings.fieldPreSharedKey) },
-                    visualTransformation = if (showPsk) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { showPsk = !showPsk }) {
-                                Icon(
-                                    imageVector = if (showPsk) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = null
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    preSharedKey = generateStrongPassword(24)
-                                    showPsk = true
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = strings.generatePsk
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(strings.fieldNotes) },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(strings.cancel)
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = strings.cancel
+                        )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                },
+                title = {
+                    Text(
+                        text = if (initial == null) strings.addCompany else strings.editCompany,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                actions = {
                     Button(
-                        onClick = {
-                            if (companyName.isBlank()) {
-                                showError = true
-                                return@Button
-                            }
-                            val record = CompanyRecord(
-                                id = initial?.id ?: java.util.UUID.randomUUID().toString(),
-                                companyName = companyName.trim(),
-                                domainNames = domainNames.trim(),
-                                domainControllers = domainControllers.trim(),
-                                fortiGateway = fortiGateway.trim(),
-                                sslVpn = sslVpn.trim(),
-                                vpnSettings = vpnSettings.trim(),
-                                preSharedKey = preSharedKey,
-                                adminUsername = adminUsername.trim(),
-                                adminPassword = adminPassword,
-                                notes = notes.trim(),
-                                updatedAt = System.currentTimeMillis()
-                            )
-                            onSave(record)
-                        }
+                        onClick = { commitSave() },
+                        modifier = Modifier.padding(end = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         Text(strings.save)
                     }
                 }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = strings.sectionDomain,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = companyName,
+                onValueChange = {
+                    companyName = it
+                    showError = false
+                },
+                label = { Text(strings.fieldCompany) },
+                isError = showError,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (showError) {
+                Text(
+                    text = strings.companyRequiredError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = domainNames,
+                onValueChange = { domainNames = it },
+                label = { Text(strings.fieldDomain) },
+                placeholder = { Text("corp.local, company.co.il") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = domainControllers,
+                onValueChange = { domainControllers = it },
+                label = { Text(strings.fieldDc) },
+                placeholder = { Text("DC01: 192.168.1.10, DC02: 192.168.1.11") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = adminUsername,
+                onValueChange = { adminUsername = it },
+                label = { Text(strings.fieldAdminUser) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = adminPassword,
+                onValueChange = { adminPassword = it },
+                label = { Text(strings.fieldAdminPassword) },
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    Row {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                adminPassword = generateStrongPassword(18)
+                                showPassword = true
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = strings.generatePassword
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
+            Text(
+                text = strings.sectionVpn,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = fortiGateway,
+                onValueChange = { fortiGateway = it },
+                label = { Text(strings.fieldFortiGateway) },
+                placeholder = { Text("vpn.company.co.il / 192.168.1.254") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = sslVpn,
+                onValueChange = { sslVpn = it },
+                label = { Text(strings.fieldSslVpn) },
+                placeholder = { Text("vpn.company.co.il:10443, Realm: /it, SAML") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = vpnSettings,
+                onValueChange = { vpnSettings = it },
+                label = { Text(strings.fieldVpnSettings) },
+                placeholder = { Text("IPsec IKEv2, AES256-SHA256, DH 14, Split Tunnel") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedTextField(
+                value = preSharedKey,
+                onValueChange = { preSharedKey = it },
+                label = { Text(strings.fieldPreSharedKey) },
+                visualTransformation = if (showPsk) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    Row {
+                        IconButton(onClick = { showPsk = !showPsk }) {
+                            Icon(
+                                imageVector = if (showPsk) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                preSharedKey = generateStrongPassword(24)
+                                showPsk = true
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = strings.generatePsk
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text(strings.fieldNotes) },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text(strings.cancel)
+                }
+                Button(
+                    onClick = { commitSave() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text(strings.save)
+                }
+            }
+
+            // Дополнительный запас над нижней панелью навигации телефона / клавиатурой
+            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BackupRestoreDialog(
+private fun BackupRestoreScreen(
     strings: AppStrings,
     lastBackupTimestamp: Long,
     onDismiss: () -> Unit,
     onTriggerExport: (password: String) -> Unit,
     onTriggerImport: (password: String, mergeMode: Boolean) -> Unit
 ) {
+    BackHandler(onBack = onDismiss)
+
     var isExportTab by remember { mutableStateOf(true) }
     var pass1 by remember { mutableStateOf("") }
     var pass2 by remember { mutableStateOf("") }
@@ -1193,168 +1247,182 @@ private fun BackupRestoreDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .imePadding()
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp)
-            ) {
-                Text(
-                    text = strings.backupTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = formattedDate,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = isExportTab,
-                        onClick = {
-                            isExportTab = true
-                            errorMsg = ""
-                        },
-                        label = { Text(strings.tabExport) }
-                    )
-                    FilterChip(
-                        selected = !isExportTab,
-                        onClick = {
-                            isExportTab = false
-                            errorMsg = ""
-                        },
-                        label = { Text(strings.tabImport) }
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = strings.cancel
+                        )
+                    }
+                },
+                title = {
+                    Text(
+                        text = strings.backupTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = formattedDate,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
 
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = strings.backupPasswordHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedTextField(
-                    value = pass1,
-                    onValueChange = {
-                        pass1 = it
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = isExportTab,
+                    onClick = {
+                        isExportTab = true
                         errorMsg = ""
                     },
-                    label = { Text(strings.backupPasswordLabel) },
+                    label = { Text(strings.tabExport) }
+                )
+                FilterChip(
+                    selected = !isExportTab,
+                    onClick = {
+                        isExportTab = false
+                        errorMsg = ""
+                    },
+                    label = { Text(strings.tabImport) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = strings.backupPasswordHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = pass1,
+                onValueChange = {
+                    pass1 = it
+                    errorMsg = ""
+                },
+                label = { Text(strings.backupPasswordLabel) },
+                singleLine = true,
+                visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPass = !showPass }) {
+                        Icon(
+                            imageVector = if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (isExportTab) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = pass2,
+                    onValueChange = {
+                        pass2 = it
+                        errorMsg = ""
+                    },
+                    label = { Text(strings.backupPasswordConfirmLabel) },
                     singleLine = true,
                     visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { showPass = !showPass }) {
-                            Icon(
-                                imageVector = if (showPass) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = null
-                            )
-                        }
-                    },
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                if (isExportTab) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = pass2,
-                        onValueChange = {
-                            pass2 = it
-                            errorMsg = ""
-                        },
-                        label = { Text(strings.backupPasswordConfirmLabel) },
-                        singleLine = true,
-                        visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
+            } else {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = mergeMode,
+                        onClick = { mergeMode = true },
+                        label = { Text(strings.importModeMerge) }
                     )
-                } else {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = mergeMode,
-                            onClick = { mergeMode = true },
-                            label = { Text(strings.importModeMerge) }
-                        )
-                        FilterChip(
-                            selected = !mergeMode,
-                            onClick = { mergeMode = false },
-                            label = { Text(strings.importModeReplace) }
-                        )
-                    }
-                }
-
-                if (errorMsg.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorMsg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                    FilterChip(
+                        selected = !mergeMode,
+                        onClick = { mergeMode = false },
+                        label = { Text(strings.importModeReplace) }
                     )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                if (isExportTab) {
-                    Button(
-                        onClick = {
-                            if (pass1.length < 6) {
-                                errorMsg = strings.backupShortPassError
-                                return@Button
-                            }
-                            if (pass1 != pass2) {
-                                errorMsg = strings.backupMismatchError
-                                return@Button
-                            }
-                            onTriggerExport(pass1)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(strings.createBackupBtn)
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            if (pass1.isEmpty()) {
-                                errorMsg = strings.backupShortPassError
-                                return@Button
-                            }
-                            onTriggerImport(pass1, mergeMode)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(strings.selectBackupFileBtn)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(strings.cancel)
                 }
             }
+
+            if (errorMsg.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = errorMsg,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (isExportTab) {
+                Button(
+                    onClick = {
+                        if (pass1.length < 6) {
+                            errorMsg = strings.backupShortPassError
+                            return@Button
+                        }
+                        if (pass1 != pass2) {
+                            errorMsg = strings.backupMismatchError
+                            return@Button
+                        }
+                        onTriggerExport(pass1)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text(strings.createBackupBtn)
+                }
+            } else {
+                Button(
+                    onClick = {
+                        if (pass1.isEmpty()) {
+                            errorMsg = strings.backupShortPassError
+                            return@Button
+                        }
+                        onTriggerImport(pass1, mergeMode)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Text(strings.selectBackupFileBtn)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(strings.cancel)
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
