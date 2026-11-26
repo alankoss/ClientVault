@@ -40,11 +40,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Clear
@@ -405,6 +408,9 @@ private fun VaultMainScreen(
         )
     }
     var searchQuery by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+
+    var selectedCompanyId by remember { mutableStateOf<String?>(null) }
     var editingRecord by remember { mutableStateOf<CompanyRecord?>(null) }
     var showEditScreen by remember { mutableStateOf(false) }
     var recordToDelete by remember { mutableStateOf<CompanyRecord?>(null) }
@@ -460,7 +466,37 @@ private fun VaultMainScreen(
         }
     }
 
-    // Полноэкранная форма добавления / редактирования компании с учётом системных кнопок телефона
+    // Диалог подтверждения удаления записи (доступен и из карточки компании)
+    if (recordToDelete != null) {
+        val target = recordToDelete!!
+        AlertDialog(
+            onDismissRequest = { recordToDelete = null },
+            title = { Text("${strings.deleteConfirmTitle} (${target.companyName})") },
+            text = { Text(strings.deleteConfirmMessage) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val updated = records.filterNot { it.id == target.id }
+                        repository.saveRecords(updated)
+                        records = updated
+                        if (selectedCompanyId == target.id) {
+                            selectedCompanyId = null
+                        }
+                        recordToDelete = null
+                    }
+                ) {
+                    Text(strings.delete)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { recordToDelete = null }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
+
+    // Полноэкранная форма добавления / редактирования компании
     if (showEditScreen) {
         CompanyEditScreen(
             initial = editingRecord,
@@ -498,6 +534,25 @@ private fun VaultMainScreen(
                 onSetSuppressAutoLock(true)
                 openBackupLauncher.launch(arrayOf("*/*"))
             }
+        )
+        return
+    }
+
+    // Полноэкранная карточка выбранной компании (открывается при нажатии на название в списке)
+    val selectedCompany = remember(records, selectedCompanyId) {
+        selectedCompanyId?.let { id -> records.find { it.id == id } }
+    }
+    if (selectedCompany != null) {
+        CompanyDetailScreen(
+            record = selectedCompany,
+            strings = strings,
+            onBack = { selectedCompanyId = null },
+            onEdit = {
+                editingRecord = selectedCompany
+                showEditScreen = true
+            },
+            onDelete = { recordToDelete = selectedCompany },
+            onCopy = onCopyText
         )
         return
     }
@@ -615,220 +670,357 @@ private fun VaultMainScreen(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 96.dp)
                 ) {
                     items(filteredRecords, key = { it.id }) { company ->
-                        CompanyCard(
-                            record = company,
-                            strings = strings,
-                            onEdit = {
-                                editingRecord = company
-                                showEditScreen = true
-                            },
-                            onDelete = { recordToDelete = company },
-                            onCopy = onCopyText
+                        CompanyListItem(
+                            companyName = company.companyName,
+                            onClick = { selectedCompanyId = company.id }
                         )
                     }
                 }
             }
         }
     }
-
-    if (recordToDelete != null) {
-        val target = recordToDelete!!
-        AlertDialog(
-            onDismissRequest = { recordToDelete = null },
-            title = { Text("${strings.deleteConfirmTitle} (${target.companyName})") },
-            text = { Text(strings.deleteConfirmMessage) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val updated = records.filterNot { it.id == target.id }
-                        repository.saveRecords(updated)
-                        records = updated
-                        recordToDelete = null
-                    }
-                ) {
-                    Text(strings.delete)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { recordToDelete = null }) {
-                    Text(strings.cancel)
-                }
-            }
-        )
-    }
 }
 
 @Composable
-private fun CompanyCard(
+private fun CompanyListItem(
+    companyName: String,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Business,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = companyName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CompanyDetailScreen(
     record: CompanyRecord,
     strings: AppStrings,
+    onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onCopy: (label: String, value: String, isSensitive: Boolean, customToast: String?) -> Unit
 ) {
-    var passwordVisible by remember { mutableStateOf(false) }
-    var pskVisible by remember { mutableStateOf(false) }
+    BackHandler(onBack = onBack)
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Business,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = record.companyName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = strings.editCompany)
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = strings.delete,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+    var passwordVisible by remember(record.id) { mutableStateOf(false) }
+    var pskVisible by remember(record.id) { mutableStateOf(false) }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    val hasDomainInfo = record.domainNames.isNotBlank() ||
+        record.domainControllers.isNotBlank() ||
+        record.adminUsername.isNotBlank() ||
+        record.adminPassword.isNotBlank()
 
-            if (record.domainNames.isNotBlank()) {
-                InfoRow(
-                    icon = Icons.Default.Dns,
-                    label = strings.fieldDomain,
-                    value = record.domainNames,
-                    onCopy = { onCopy(strings.fieldDomain, record.domainNames, false, null) }
-                )
-            }
+    val hasVpnInfo = record.hasAnyVpnInfo()
+    val hasNotes = record.notes.isNotBlank()
 
-            if (record.domainControllers.isNotBlank()) {
-                InfoRow(
-                    icon = Icons.Default.Dns,
-                    label = strings.fieldDc,
-                    value = record.domainControllers,
-                    onCopy = { onCopy(strings.fieldDc, record.domainControllers, false, null) }
-                )
-            }
-
-            if (record.adminUsername.isNotBlank()) {
-                InfoRow(
-                    icon = Icons.Default.VpnKey,
-                    label = strings.fieldAdminUser,
-                    value = record.adminUsername,
-                    onCopy = { onCopy(strings.fieldAdminUser, record.adminUsername, false, null) }
-                )
-            }
-
-            if (record.adminPassword.isNotBlank()) {
-                SecretRow(
-                    icon = Icons.Default.Lock,
-                    label = strings.fieldAdminPassword,
-                    secretValue = record.adminPassword,
-                    isVisible = passwordVisible,
-                    onToggleVisibility = { passwordVisible = !passwordVisible },
-                    onCopy = {
-                        onCopy(
-                            strings.fieldAdminPassword,
-                            record.adminPassword,
-                            true,
-                            strings.passwordCopiedToast
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.backLabel
                         )
                     }
-                )
-            }
-
-            if (record.hasAnyVpnInfo()) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                Text(
-                    text = strings.sectionVpn,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-
-                if (record.fortiGateway.isNotBlank()) {
-                    InfoRow(
-                        icon = Icons.Default.Router,
-                        label = strings.fieldFortiGateway,
-                        value = record.fortiGateway,
-                        onCopy = { onCopy(strings.fieldFortiGateway, record.fortiGateway, false, null) }
+                },
+                title = {
+                    Text(
+                        text = record.companyName,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                },
+                actions = {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = strings.editCompany,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = strings.delete,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-
-                if (record.sslVpn.isNotBlank()) {
-                    InfoRow(
-                        icon = Icons.Default.VpnLock,
-                        label = strings.fieldSslVpn,
-                        value = record.sslVpn,
-                        onCopy = { onCopy(strings.fieldSslVpn, record.sslVpn, false, null) }
-                    )
-                }
-
-                if (record.vpnSettings.isNotBlank()) {
-                    InfoRow(
-                        icon = Icons.Default.VpnLock,
-                        label = strings.fieldVpnSettings,
-                        value = record.vpnSettings,
-                        onCopy = { onCopy(strings.fieldVpnSettings, record.vpnSettings, false, null) }
-                    )
-                }
-
-                if (record.preSharedKey.isNotBlank()) {
-                    SecretRow(
-                        icon = Icons.Default.VpnKey,
-                        label = strings.fieldPreSharedKey,
-                        secretValue = record.preSharedKey,
-                        isVisible = pskVisible,
-                        onToggleVisibility = { pskVisible = !pskVisible },
-                        onCopy = {
-                            onCopy(
-                                strings.fieldPreSharedKey,
-                                record.preSharedKey,
-                                true,
-                                strings.pskCopiedToast
-                            )
-                        }
-                    )
-                }
-            }
-
-            if (record.notes.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (!hasDomainInfo && !hasVpnInfo && !hasNotes) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = record.notes,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(10.dp)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = strings.emptyDetailsHint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        OutlinedButton(onClick = onEdit) {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(strings.editCompany)
+                        }
+                    }
                 }
             }
+
+            if (hasDomainInfo) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = strings.sectionDomain,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                        if (record.domainNames.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.Dns,
+                                label = strings.fieldDomain,
+                                value = record.domainNames,
+                                onCopy = { onCopy(strings.fieldDomain, record.domainNames, false, null) }
+                            )
+                        }
+
+                        if (record.domainControllers.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.Dns,
+                                label = strings.fieldDc,
+                                value = record.domainControllers,
+                                onCopy = { onCopy(strings.fieldDc, record.domainControllers, false, null) }
+                            )
+                        }
+
+                        if (record.adminUsername.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.VpnKey,
+                                label = strings.fieldAdminUser,
+                                value = record.adminUsername,
+                                onCopy = { onCopy(strings.fieldAdminUser, record.adminUsername, false, null) }
+                            )
+                        }
+
+                        if (record.adminPassword.isNotBlank()) {
+                            SecretRow(
+                                icon = Icons.Default.Lock,
+                                label = strings.fieldAdminPassword,
+                                secretValue = record.adminPassword,
+                                isVisible = passwordVisible,
+                                onToggleVisibility = { passwordVisible = !passwordVisible },
+                                onCopy = {
+                                    onCopy(
+                                        strings.fieldAdminPassword,
+                                        record.adminPassword,
+                                        true,
+                                        strings.passwordCopiedToast
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (hasVpnInfo) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = strings.sectionVpn,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                        if (record.fortiGateway.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.Router,
+                                label = strings.fieldFortiGateway,
+                                value = record.fortiGateway,
+                                onCopy = { onCopy(strings.fieldFortiGateway, record.fortiGateway, false, null) }
+                            )
+                        }
+
+                        if (record.sslVpn.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.VpnLock,
+                                label = strings.fieldSslVpn,
+                                value = record.sslVpn,
+                                onCopy = { onCopy(strings.fieldSslVpn, record.sslVpn, false, null) }
+                            )
+                        }
+
+                        if (record.vpnSettings.isNotBlank()) {
+                            InfoRow(
+                                icon = Icons.Default.VpnLock,
+                                label = strings.fieldVpnSettings,
+                                value = record.vpnSettings,
+                                onCopy = { onCopy(strings.fieldVpnSettings, record.vpnSettings, false, null) }
+                            )
+                        }
+
+                        if (record.preSharedKey.isNotBlank()) {
+                            SecretRow(
+                                icon = Icons.Default.VpnKey,
+                                label = strings.fieldPreSharedKey,
+                                secretValue = record.preSharedKey,
+                                isVisible = pskVisible,
+                                onToggleVisibility = { pskVisible = !pskVisible },
+                                onCopy = {
+                                    onCopy(
+                                        strings.fieldPreSharedKey,
+                                        record.preSharedKey,
+                                        true,
+                                        strings.pskCopiedToast
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (hasNotes) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = strings.fieldNotes,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { onCopy(strings.fieldNotes, record.notes, false, null) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Copy notes",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = record.notes,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
@@ -1214,7 +1406,6 @@ private fun CompanyEditScreen(
                 }
             }
 
-            // Дополнительный запас над нижней панелью навигации телефона / клавиатурой
             Spacer(modifier = Modifier.height(40.dp))
         }
     }
