@@ -192,6 +192,14 @@
     margin: 0;
     font-size: 20px;
     color: var(--blue-dark);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .brand-svg {
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
   }
   .choice-card p {
     margin: 0;
@@ -558,7 +566,7 @@
   <!-- Pre-rendered default Hebrew Home Screen (auto-updates immediately on language toggle) -->
   <div id="homeSection">
     <div style="background:#fff; border-radius:18px; padding:20px; border:1px solid var(--border); margin-bottom:20px;">
-      <h1 style="margin:0 0 8px; font-size:25px; color:var(--blue-dark);">ברוכים הבאים למדריך ההתקנה הקל 👋</h1>
+      <h1 style="margin:0 0 8px; font-size:25px; color:var(--blue-dark);">ברוכים הבאים למדריך ההתקנה קלה 👋</h1>
       <p style="margin:0; font-size:18px; color:var(--muted);">בחרו למטה את המכשיר שלכם ונעבור יחד צעד-אחר-צעד עם תמונות ברורות לכל כפתור:</p>
     </div>
 
@@ -578,13 +586,13 @@
 
     <div class="cards-grid">
       <div class="choice-card" data-flow="auth_ios" data-step="0">
-        <h3>🍏 יש לי אייפון (iPhone) + מחשב</h3>
+        <h3><svg class="brand-svg" width="24" height="24" viewBox="0 0 24 24" fill="#111111"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span>יש לי אייפון (iPhone) + מחשב</span></h3>
         <p>הורדת המאמת הרשמי לאייפון וחיבור מהיר מול מסך המחשב.</p>
         <div class="card-cta">להתחלת המדריך לאייפון ←</div>
       </div>
 
       <div class="choice-card" data-flow="auth_and" data-step="0">
-        <h3>🤖 סמסונג ומכשירים נוספים + מחשב</h3>
+        <h3><svg class="brand-svg" width="26" height="26" viewBox="0 0 32 36" fill="none"><line x1="11.2" y1="6.2" x2="8.8" y2="2.2" stroke="#8cc63f" stroke-width="1.8" stroke-linecap="round"/><line x1="20.8" y1="6.2" x2="23.2" y2="2.2" stroke="#8cc63f" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12.5C7 7.8 11 4.2 16 4.2C21 4.2 25 7.8 25 12.5H7Z" fill="#8cc63f"/><circle cx="12.2" cy="8.8" r="1.25" fill="#ffffff"/><circle cx="19.8" cy="8.8" r="1.25" fill="#ffffff"/><rect x="7" y="14" width="18" height="13.5" rx="2.2" fill="#8cc63f"/><rect x="2.2" y="14" width="3.5" height="10.5" rx="1.75" fill="#8cc63f"/><rect x="26.3" y="14" width="3.5" height="10.5" rx="1.75" fill="#8cc63f"/><rect x="10.5" y="26.5" width="3.8" height="7" rx="1.9" fill="#8cc63f"/><rect x="17.7" y="26.5" width="3.8" height="7" rx="1.9" fill="#8cc63f"/></svg><span>סמסונג ומכשירים נוספים + מחשב</span></h3>
         <p>מתאים ל-Samsung, Xiaomi, Redmi, Poco, OnePlus, Motorola, Oppo, Realme, Pixel ועוד.</p>
         <div class="card-cta">להתחלת המדריך לאנדרואיד ←</div>
       </div>
@@ -618,13 +626,13 @@
 
     <div class="cards-grid">
       <div class="choice-card" style="border-color:#93c5fd;" data-flow="out_ios" data-step="0">
-        <h3>🍏 הגדרת Outlook באייפון (iPhone)</h3>
+        <h3><svg class="brand-svg" width="24" height="24" viewBox="0 0 24 24" fill="#111111"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span>הגדרת Outlook באייפון (iPhone)</span></h3>
         <p>הורדה מ-App Store, חיבור המייל ומתן כל ההרשאות הנדרשות בהגדרות האייפון (התראות, Face ID ורענון ברקע).</p>
         <div class="card-cta" style="color:var(--green);">להגדרת Outlook באייפון ←</div>
       </div>
 
       <div class="choice-card" style="border-color:#93c5fd;" data-flow="out_and" data-step="0">
-        <h3>🤖 הגדרת Outlook בסמסונג ואנדרואיד</h3>
+        <h3><svg class="brand-svg" width="26" height="26" viewBox="0 0 32 36" fill="none"><line x1="11.2" y1="6.2" x2="8.8" y2="2.2" stroke="#8cc63f" stroke-width="1.8" stroke-linecap="round"/><line x1="20.8" y1="6.2" x2="23.2" y2="2.2" stroke="#8cc63f" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12.5C7 7.8 11 4.2 16 4.2C21 4.2 25 7.8 25 12.5H7Z" fill="#8cc63f"/><circle cx="12.2" cy="8.8" r="1.25" fill="#ffffff"/><circle cx="19.8" cy="8.8" r="1.25" fill="#ffffff"/><rect x="7" y="14" width="18" height="13.5" rx="2.2" fill="#8cc63f"/><rect x="2.2" y="14" width="3.5" height="10.5" rx="1.75" fill="#8cc63f"/><rect x="26.3" y="14" width="3.5" height="10.5" rx="1.75" fill="#8cc63f"/><rect x="10.5" y="26.5" width="3.8" height="7" rx="1.9" fill="#8cc63f"/><rect x="17.7" y="26.5" width="3.8" height="7" rx="1.9" fill="#8cc63f"/></svg><span>הגדרת Outlook בסמסונג ואנדרואיד</span></h3>
         <p>הורדה מ-Google Play, דילוג על Gmail אישי, אישור ב-Authenticator והגדרת סוללה והתראות שלא ייחסמו.</p>
         <div class="card-cta" style="color:var(--green);">להגדרת Outlook באנדרואיד ←</div>
       </div>
@@ -677,10 +685,10 @@
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid #334155; font-size:13px;">
         <strong id="lblQuickLinks">העתקה מהירה של קישורים ישירים לחנויות האפליקציות:</strong>
         <div class="tech-btns" style="margin-top:6px;">
-          <button type="button" style="background:#334155; color:#fff;" data-copy-link="authIos">🍏 Authenticator (App Store)</button>
-          <button type="button" style="background:#334155; color:#fff;" data-copy-link="authAnd">🤖 Authenticator (Google Play)</button>
-          <button type="button" style="background:#334155; color:#fff;" data-copy-link="outIos">🍏 Outlook (App Store)</button>
-          <button type="button" style="background:#334155; color:#fff;" data-copy-link="outAnd">🤖 Outlook (Google Play)</button>
+          <button type="button" data-copy-link="authIos" style="display:inline-flex; align-items:center; gap:6px; background:#334155; color:#fff;"><svg class="brand-svg" width="17" height="17" viewBox="0 0 24 24" fill="#ffffff"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg> Authenticator (App Store)</button>
+          <button type="button" data-copy-link="authAnd" style="display:inline-flex; align-items:center; gap:6px; background:#334155; color:#fff;"><svg class="brand-svg" width="18" height="18" viewBox="0 0 32 36" fill="none"><line x1="11.2" y1="6.2" x2="8.8" y2="2.2" stroke="#a4c639" stroke-width="1.8" stroke-linecap="round"/><line x1="20.8" y1="6.2" x2="23.2" y2="2.2" stroke="#a4c639" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12.5C7 7.8 11 4.2 16 4.2C21 4.2 25 7.8 25 12.5H7Z" fill="#a4c639"/><circle cx="12.2" cy="8.8" r="1.25" fill="#334155"/><circle cx="19.8" cy="8.8" r="1.25" fill="#334155"/><rect x="7" y="14" width="18" height="13.5" rx="2.2" fill="#a4c639"/><rect x="2.2" y="14" width="3.5" height="10.5" rx="1.75" fill="#a4c639"/><rect x="26.3" y="14" width="3.5" height="10.5" rx="1.75" fill="#a4c639"/><rect x="10.5" y="26.5" width="3.8" height="7" rx="1.9" fill="#a4c639"/><rect x="17.7" y="26.5" width="3.8" height="7" rx="1.9" fill="#a4c639"/></svg> Authenticator (Google Play)</button>
+          <button type="button" data-copy-link="outIos" style="display:inline-flex; align-items:center; gap:6px; background:#334155; color:#fff;"><svg class="brand-svg" width="17" height="17" viewBox="0 0 24 24" fill="#ffffff"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg> Outlook (App Store)</button>
+          <button type="button" data-copy-link="outAnd" style="display:inline-flex; align-items:center; gap:6px; background:#334155; color:#fff;"><svg class="brand-svg" width="18" height="18" viewBox="0 0 32 36" fill="none"><line x1="11.2" y1="6.2" x2="8.8" y2="2.2" stroke="#a4c639" stroke-width="1.8" stroke-linecap="round"/><line x1="20.8" y1="6.2" x2="23.2" y2="2.2" stroke="#a4c639" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12.5C7 7.8 11 4.2 16 4.2C21 4.2 25 7.8 25 12.5H7Z" fill="#a4c639"/><circle cx="12.2" cy="8.8" r="1.25" fill="#334155"/><circle cx="19.8" cy="8.8" r="1.25" fill="#334155"/><rect x="7" y="14" width="18" height="13.5" rx="2.2" fill="#a4c639"/><rect x="2.2" y="14" width="3.5" height="10.5" rx="1.75" fill="#a4c639"/><rect x="26.3" y="14" width="3.5" height="10.5" rx="1.75" fill="#a4c639"/><rect x="10.5" y="26.5" width="3.8" height="7" rx="1.9" fill="#a4c639"/><rect x="17.7" y="26.5" width="3.8" height="7" rx="1.9" fill="#a4c639"/></svg> Outlook (Google Play)</button>
         </div>
       </div>
     </div>
@@ -716,6 +724,31 @@
       '<path d="M22 26 L37 35 L52 26 V46 C52 48.2 50.2 50 48 50 H26 C23.8 50 22 48.2 22 46 Z" fill="#0078d4"/>' +
       '<rect x="11" y="20" width="24" height="24" rx="4" fill="#0364b8"/>' +
       '<circle cx="23" cy="32" r="6.5" fill="none" stroke="#ffffff" stroke-width="3.2"/>' +
+      '</svg>';
+  }
+
+
+  function iconApple(size, color) {
+    size = size || 22;
+    color = color || "#111111";
+    return '<svg class="brand-svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + color + '"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>';
+  }
+
+  function iconAndroid(size, color, eyeColor) {
+    size = size || 24;
+    color = color || "#8cc63f";
+    eyeColor = eyeColor || "#ffffff";
+    return '<svg class="brand-svg" width="' + size + '" height="' + size + '" viewBox="0 0 32 36" fill="none">' +
+      '<line x1="11.2" y1="6.2" x2="8.8" y2="2.2" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<line x1="20.8" y1="6.2" x2="23.2" y2="2.2" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M7 12.5C7 7.8 11 4.2 16 4.2C21 4.2 25 7.8 25 12.5H7Z" fill="' + color + '"/>' +
+      '<circle cx="12.2" cy="8.8" r="1.25" fill="' + eyeColor + '"/>' +
+      '<circle cx="19.8" cy="8.8" r="1.25" fill="' + eyeColor + '"/>' +
+      '<rect x="7" y="14" width="18" height="13.5" rx="2.2" fill="' + color + '"/>' +
+      '<rect x="2.2" y="14" width="3.5" height="10.5" rx="1.75" fill="' + color + '"/>' +
+      '<rect x="26.3" y="14" width="3.5" height="10.5" rx="1.75" fill="' + color + '"/>' +
+      '<rect x="10.5" y="26.5" width="3.8" height="7" rx="1.9" fill="' + color + '"/>' +
+      '<rect x="17.7" y="26.5" width="3.8" height="7" rx="1.9" fill="' + color + '"/>' +
       '</svg>';
   }
 
@@ -848,7 +881,7 @@
     homeEl.innerHTML =
       '<div style="background:#fff; border-radius:18px; padding:20px; border:1px solid var(--border); margin-bottom:20px;">' +
         '<h1 style="margin:0 0 8px; font-size:25px; color:var(--blue-dark);">' +
-          (he ? 'ברוכים הבאים למדריך ההתקנה הקל 👋' : 'Welcome to the Easy Setup Guide 👋') +
+          (he ? 'ברוכים הבאים למדריך ההתקנה קלה 👋' : 'Welcome to the Easy Setup Guide 👋') +
         '</h1>' +
         '<p style="margin:0; font-size:18px; color:var(--muted);">' +
           (he
@@ -867,13 +900,13 @@
 
       '<div class="cards-grid">' +
         '<div class="choice-card" data-flow="auth_ios" data-step="0">' +
-          '<h3>' + (he ? '🍏 יש לי אייפון (iPhone) + מחשב' : '🍏 iPhone + Computer') + '</h3>' +
+          '<h3>' + iconApple(24, '#111111') + '<span>' + (he ? 'יש לי אייפון (iPhone) + מחשב' : 'iPhone + Computer') + '</span></h3>' +
           '<p>' + (he ? 'הורדת המאמת הרשמי לאייפון וחיבור מהיר מול מסך המחשב.' : 'Download the official Authenticator app on iPhone and pair it with your computer screen.') + '</p>' +
           '<div class="card-cta">' + (he ? 'להתחלת המדריך לאייפון ' : 'Start iPhone Guide ') + arrow + '</div>' +
         '</div>' +
 
         '<div class="choice-card" data-flow="auth_and" data-step="0">' +
-          '<h3>' + (he ? '🤖 סמסונג ומכשירים נוספים + מחשב' : '🤖 Samsung & Other Phones + Computer') + '</h3>' +
+          '<h3>' + iconAndroid(26, '#8cc63f', '#ffffff') + '<span>' + (he ? 'סמסונג ומכשירים נוספים + מחשב' : 'Samsung & Other Phones + Computer') + '</span></h3>' +
           '<p>' + (he ? 'מתאים ל-Samsung, Xiaomi, Redmi, Poco, OnePlus, Motorola, Oppo, Realme, Pixel ועוד.' : 'Works for Samsung, Xiaomi, Redmi, Poco, OnePlus, Motorola, Oppo, Realme, Pixel & more.') + '</p>' +
           '<div class="card-cta">' + (he ? 'להתחלת המדריך לאנדרואיד ' : 'Start Android Guide ') + arrow + '</div>' +
         '</div>' +
@@ -901,13 +934,13 @@
 
       '<div class="cards-grid">' +
         '<div class="choice-card" style="border-color:#93c5fd;" data-flow="out_ios" data-step="0">' +
-          '<h3>' + (he ? '🍏 הגדרת Outlook באייפון (iPhone)' : '🍏 Outlook Setup on iPhone') + '</h3>' +
+          '<h3>' + iconApple(24, '#111111') + '<span>' + (he ? 'הגדרת Outlook באייפון (iPhone)' : 'Outlook Setup on iPhone') + '</span></h3>' +
           '<p>' + (he ? 'הורדה מ-App Store, חיבור המייל ומתן כל ההרשאות הנדרשות בהגדרות האייפון (התראות, Face ID ורענון ברקע).' : 'Download from App Store, connect your work email & enable required iPhone Settings (Notifications, Face ID, Background Refresh).') + '</p>' +
           '<div class="card-cta" style="color:var(--green);">' + (he ? 'להגדרת Outlook באייפון ' : 'Start iPhone Outlook Guide ') + arrow + '</div>' +
         '</div>' +
 
         '<div class="choice-card" style="border-color:#93c5fd;" data-flow="out_and" data-step="0">' +
-          '<h3>' + (he ? '🤖 הגדרת Outlook בסמסונג ואנדרואיד' : '🤖 Outlook Setup on Samsung & Android') + '</h3>' +
+          '<h3>' + iconAndroid(26, '#8cc63f', '#ffffff') + '<span>' + (he ? 'הגדרת Outlook בסמסונג ואנדרואיד' : 'Outlook Setup on Samsung & Android') + '</span></h3>' +
           '<p>' + (he ? 'הורדה מ-Google Play, דילוג על Gmail אישי, אישור ב-Authenticator והגדרת סוללה והתראות שלא ייחסמו.' : 'Download from Google Play, skip personal Gmail, approve in Authenticator & set Battery/Notifications so mail is never blocked.') + '</p>' +
           '<div class="card-cta" style="color:var(--green);">' + (he ? 'להגדרת Outlook באנדרואיד ' : 'Start Android Outlook Guide ') + arrow + '</div>' +
         '</div>' +
@@ -1022,8 +1055,8 @@
             : '🎉 <b>Awesome! Two-Factor Authentication is active!</b> We strongly recommend continuing below to set up your work email in the <b>Microsoft Outlook</b> mobile app:') +
           '</div>' +
           '<div class="store-box">' +
-          '<button type="button" class="store-btn green" data-flow="out_ios" data-step="0">' + (sHe ? '🍏 המשך להגדרת Outlook באייפון ' : '🍏 Continue to Outlook on iPhone ') + arrow + '</button>' +
-          '<button type="button" class="store-btn green" data-flow="out_and" data-step="0">' + (sHe ? '🤖 המשך להגדרת Outlook בסמסונג ואנדרואיד ' : '🤖 Continue to Outlook on Android ') + arrow + '</button>' +
+          '<button type="button" class="store-btn green" data-flow="out_ios" data-step="0">' + iconApple(20, '#ffffff') + (sHe ? 'המשך להגדרת Outlook באייפון ' : 'Continue to Outlook on iPhone ') + arrow + '</button>' +
+          '<button type="button" class="store-btn green" data-flow="out_and" data-step="0">' + iconAndroid(22, '#ffffff', '#107c41') + (sHe ? 'המשך להגדרת Outlook בסמסונג ואנדרואיד ' : 'Continue to Outlook on Android ') + arrow + '</button>' +
           '</div>'
       }
     ];
@@ -1038,7 +1071,7 @@
               ? "לחצו על הכפתור או סרקו עם האייפון להורדת האפליקציה החינמית הרשמית מ-App Store. שימו לב לסמל המדויק (מנעול כחול עם דמות בפנים):"
               : "Tap the button or scan the QR code with your iPhone to download the free official app from the App Store. Match the exact blue padlock icon with a person inside:",
             extraTop: '<div class="store-box">' + iconAuth(64) +
-              '<a class="store-btn" href="' + LINKS.authIos + '" target="_blank" rel="noopener">' + (sHe ? "🍏 הורדה מ-App Store לאייפון" : "🍏 Download on the App Store") + '</a>' +
+              '<a class="store-btn" href="' + LINKS.authIos + '" target="_blank" rel="noopener">' + iconApple(20, "#ffffff") + (sHe ? "הורדה מ-App Store לאייפון" : "Download on the App Store") + '</a>' +
               qrBlock(LINKS.authIos, sHe ? "סריקה מהירה לאייפון" : "Scan with iPhone") + '</div>' +
               '<div class="warn-box">' +
               (sHe
@@ -1091,7 +1124,7 @@
               ? "מתאים לכל המכשירים (Samsung, Xiaomi, Redmi, Poco, OnePlus, Motorola, Oppo, Pixel ועוד). לחצו להורדה מ-Google Play ושימו לב לסמל המקורי:"
               : "Works on Samsung, Xiaomi, Redmi, Poco, OnePlus, Motorola, Oppo, Pixel & more. Tap below to install from Google Play and verify the official icon:",
             extraTop: '<div class="store-box">' + iconAuth(64) +
-              '<a class="store-btn" href="' + LINKS.authAnd + '" target="_blank" rel="noopener">' + (sHe ? "🤖 הורדה מ-Google Play לאנדרואיד" : "🤖 Get it on Google Play") + '</a>' +
+              '<a class="store-btn" href="' + LINKS.authAnd + '" target="_blank" rel="noopener">' + iconAndroid(22, "#a4c639", "#0067b8") + (sHe ? "הורדה מ-Google Play לאנדרואיד" : "Get it on Google Play") + '</a>' +
               qrBlock(LINKS.authAnd, sHe ? "סריקה מהירה לאנדרואיד" : "Scan for Android") + '</div>' +
               '<div class="warn-box">' +
               (sHe
@@ -1143,8 +1176,8 @@
               ? "תחילה הורידו את האפליקציה החינמית הרשמית לטלפון שלכם. פתחו אותה פעם אחת, לחצו על אפשר (Allow) להתראות, ועל מסך הפתיחה לחצו דלג (Skip) — אל תנסו להתחבר מתוכה עדיין:"
               : "First install the free official Microsoft Authenticator app on your phone. Open it once, tap Allow for notifications, and tap Skip on the welcome screen — do not sign in inside the app yet:",
             extraTop: '<div class="store-box">' + iconAuth(60) +
-              '<a class="store-btn" href="' + LINKS.authIos + '" target="_blank" rel="noopener">' + (sHe ? "🍏 הורדה לאייפון (App Store)" : "🍏 iPhone (App Store)") + '</a>' +
-              '<a class="store-btn green" href="' + LINKS.authAnd + '" target="_blank" rel="noopener">' + (sHe ? "🤖 הורדה לאנדרואיד (Google Play)" : "🤖 Android (Google Play)") + '</a></div>' +
+              '<a class="store-btn" href="' + LINKS.authIos + '" target="_blank" rel="noopener">' + iconApple(20, "#ffffff") + (sHe ? "הורדה לאייפון (App Store)" : "iPhone (App Store)") + '</a>' +
+              '<a class="store-btn green" href="' + LINKS.authAnd + '" target="_blank" rel="noopener">' + iconAndroid(22, "#ffffff", "#107c41") + (sHe ? "הורדה לאנדרואיד (Google Play)" : "Android (Google Play)") + '</a></div>' +
               '<div class="warn-box">' +
               (sHe
                 ? '⚠️ <b>שימו לב:</b> האפליקציה חינמית לגמרי! אל תלחצו על תוצאות פרסומת (ממומן / Sponsored). חובה לאשר התראות בפתיחה הראשונה.'
@@ -1228,8 +1261,8 @@
                 : '🎉 <b>Your phone is now paired for 2FA!</b> Tap below to set up your work email in <b>Microsoft Outlook</b> (you can use the exact same 60-minute TAP code there too!):') +
               '</div>' +
               '<div class="store-box">' +
-              '<button type="button" class="store-btn green" data-flow="out_ios" data-step="0">' + (sHe ? '🍏 המשך להגדרת Outlook באייפון ' : '🍏 Set Up Outlook on iPhone ') + arrow + '</button>' +
-              '<button type="button" class="store-btn green" data-flow="out_and" data-step="0">' + (sHe ? '🤖 המשך להגדרת Outlook באנדרואיד ' : '🤖 Set Up Outlook on Android ') + arrow + '</button>' +
+              '<button type="button" class="store-btn green" data-flow="out_ios" data-step="0">' + iconApple(20, '#ffffff') + (sHe ? 'המשך להגדרת Outlook באייפון ' : 'Set Up Outlook on iPhone ') + arrow + '</button>' +
+              '<button type="button" class="store-btn green" data-flow="out_and" data-step="0">' + iconAndroid(22, '#ffffff', '#107c41') + (sHe ? 'המשך להגדרת Outlook באנדרואיד ' : 'Set Up Outlook on Android ') + arrow + '</button>' +
               '</div>'
           }
         ]
@@ -1244,7 +1277,7 @@
               ? "כדי שהמייל הארגוני יעבוד בצורה חלקה באייפון ללא ניתוקים ובעיות סיסמה, אנו משתמשים באפליקציית Microsoft Outlook הרשמית (ולא באפליקציית הדואר המובנית של אפל):"
               : "For smooth Microsoft 365 email sync without password popups, use the official Microsoft Outlook app (rather than the built-in Apple Mail app):",
             extraTop: '<div class="store-box">' + iconOutlook(64) +
-              '<a class="store-btn" href="' + LINKS.outIos + '" target="_blank" rel="noopener">' + (sHe ? "🍏 הורדת Microsoft Outlook מ-App Store" : "🍏 Download Microsoft Outlook on App Store") + '</a>' +
+              '<a class="store-btn" href="' + LINKS.outIos + '" target="_blank" rel="noopener">' + iconApple(20, "#ffffff") + (sHe ? "הורדת Microsoft Outlook מ-App Store" : "Download Microsoft Outlook on App Store") + '</a>' +
               qrBlock(LINKS.outIos, sHe ? "סריקה להורדת Outlook לאייפון" : "Scan for iPhone Outlook") + '</div>' +
               '<div class="warn-box">' + (sHe ? "💡 האפליקציה חינמית לגמרי! חפשו את הסמל הכחול עם האות <b>O</b> ומעטפה." : "💡 Completely free! Look for the blue envelope icon with the white letter <b>O</b>.") + '</div>',
             mockup: '<div class="phone-frame"><div class="phone-notch"><span>9:41</span><span>App Store</span></div>' +
@@ -1319,7 +1352,7 @@
               ? "לחצו על הכפתור או סרקו להורדת האפליקציה הרשמית והחינמית של Microsoft Outlook לטלפון שלכם (Samsung, Xiaomi, Redmi, OnePlus, Oppo, Motorola ועוד):"
               : "Tap the button or scan the QR code to install the free official Microsoft Outlook app (Samsung, Xiaomi, Redmi, OnePlus, Oppo, Motorola & more):",
             extraTop: '<div class="store-box">' + iconOutlook(64) +
-              '<a class="store-btn green" href="' + LINKS.outAnd + '" target="_blank" rel="noopener">' + (sHe ? "🤖 הורדת Microsoft Outlook מ-Google Play" : "🤖 Get Microsoft Outlook on Google Play") + '</a>' +
+              '<a class="store-btn green" href="' + LINKS.outAnd + '" target="_blank" rel="noopener">' + iconAndroid(22, "#ffffff", "#107c41") + (sHe ? "הורדת Microsoft Outlook מ-Google Play" : "Get Microsoft Outlook on Google Play") + '</a>' +
               qrBlock(LINKS.outAnd, sHe ? "סריקה להורדת Outlook לאנדרואיד" : "Scan for Android Outlook") + '</div>',
             mockup: '<div class="phone-frame"><div class="phone-notch"><span>10:30</span><span>Google Play</span></div>' +
               '<div class="phone-body" dir="' + dirAttr + '">' +
